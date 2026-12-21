@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand: var(--brand-primary);
+  --color-gold: var(--brand-accent);
+  --color-paper: var(--brand-paper);
+  --color-ink: var(--brand-ink);
+  --font-sans: "Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+input[type="range"] {
+  accent-color: var(--color-brand);
+}
