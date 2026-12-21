@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-21)
+
+- Added a home page in Khmer and English: what the app does, three example posters, a card for each shop type, how it works in three steps, and why it suits Cambodian shops.
+- The home page buttons open the ad maker with the chosen shop type and language.
+- The product name at the top of the ad maker now goes back to the home page.
+- Added browser tests for the home page.
+
 ## 0.3.0 (2026-12-21)
 
 - Added an AI help box: an access code, "Suggest from my photo" and "Write headlines and captions". Each suggestion has a "Use" button.

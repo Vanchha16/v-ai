@@ -13,6 +13,7 @@ npm run dev
 
 For the AI, copy `.env.example` to `.env.local`, add your Gemini key and choose an access code, then restart `npm run dev`. Keys stay on the server and `.env.local` is never committed.
 
+- Home page: http://localhost:3000 (English: http://localhost:3000/?lang=en)
 - Ad maker: http://localhost:3000/create
 - Khmer font test (development only): http://localhost:3000/dev/khmer
 
@@ -35,6 +36,7 @@ npm run build
 | Poster designs | `src/templates/index.ts` |
 | Khmer line breaking | `src/lib/khmer-text.ts` |
 | How a design becomes a drawing | `src/lib/layout.ts` |
+| Home page | `src/app/page.tsx` |
 | Ad maker screen | `src/components/AdMaker.tsx` |
 | Khmer and English interface text | `src/lib/i18n.ts` |
 | Sample shops (made up) | `src/lib/ad.ts` |
