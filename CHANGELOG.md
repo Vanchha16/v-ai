@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- Added an AI help box: an access code, "Suggest from my photo" and "Write headlines and captions". Each suggestion has a "Use" button.
+- Added three captions with copy buttons. The price and contacts under each caption come from the form.
+- Text blocks and the discount badge can be dragged and resized on the poster, or moved with arrow and size buttons. The selection frame is not in the downloaded PNG.
+- Added Undo (button and Ctrl+Z).
+- Form fields now have the same length limits as the server.
+- The photo note now says the photo is sent to the AI only when you ask.
+- Added unit tests for undo, captions and moving, and browser tests for the AI flow, moving and undo.
+
 ## 0.2.0 (2026-12-21)
 
 - Added `/api/analyze` (photo to name, description and three headlines) and `/api/generate` (form to three headlines, a description and three captions), using Gemini on the server.

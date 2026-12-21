@@ -5,9 +5,9 @@
 | 1. Plan and folder structure | Done |
 | 2. Project setup, brand file, Khmer test page | Done |
 | 3. Six templates, sample data, PNG download | Done |
-| 4. `/api/analyze` and `/api/generate` with Gemini | Done. The screen does not use them yet |
-| 5. Full flow: AI suggestions, three captions, copy, move, resize, undo | Next |
-| 6. Home page | To do. `/` opens the ad maker for now |
+| 4. `/api/analyze` and `/api/generate` with Gemini | Done |
+| 5. Full flow: AI suggestions, three captions, copy, move, resize, undo | Done |
+| 6. Home page | Next. `/` opens the ad maker for now |
 | 7. Full test run | To do |
 | 8. Final notes | To do |
 
@@ -18,11 +18,11 @@
 
 ## Not included yet
 
-- The AI routes work, but the ad maker has no AI buttons yet (step 5). People still type the text themselves.
 - The daily AI limit is kept in server memory. It resets when the server restarts and is not shared between servers.
-- The AI has not been tried with a real Gemini key yet. All AI tests use a fake Gemini.
+- The AI has not been tried with a real Gemini key yet. All AI tests use a stand-in for Gemini or for the AI routes.
 - No login, database or payment.
-- Text and colours can be edited. Parts of the poster cannot be moved by hand.
+- Text blocks and the discount badge can be moved and resized. The photo frame and background shapes cannot; the photo itself moves with the zoom and position sliders.
+- Undo has no redo yet.
 - iPhone HEIC photos may not open in some browsers. The app then shows a message.
 
 ## Decisions
@@ -35,3 +35,9 @@
 - One retry is allowed, for bad JSON or invented numbers. The 30 second limit covers both tries.
 - The AI is closed until `ACCESS_CODE` is set. People send the code in the `x-access-code` header.
 - The AI does not write promotions, because a promotion is a promise only the owner can make.
+- AI suggestions never fill the form by themselves. The owner presses "Use" on each one.
+- Captions: the AI writes the words; the app adds price, old price, promotion, phone, Telegram and location from the form underneath (`src/lib/caption.ts`).
+- The photo is sent to Gemini only when the owner presses "Suggest from my photo", made smaller first (1024 px JPEG).
+- The access code is kept in the browser (localStorage) so the owner types it once.
+- Moved parts are saved per design and size. Moving keeps a part's centre on the poster; size is between half and double.
+- Undo covers the form, photo, design, size, colour and moved parts. Fast typing in one field, or quick presses of one move button, are one undo step. Ctrl+Z works when you are not typing in a field.

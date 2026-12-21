@@ -26,6 +26,21 @@ export interface AdData {
   location: string;
 }
 
+/** Longest text allowed in each form field. The server checks the same limits. */
+export const FIELD_MAX = {
+  businessName: 80,
+  headline: 120,
+  productName: 80,
+  description: 200,
+  details: 120,
+  price: 20,
+  originalPrice: 20,
+  promotion: 120,
+  phone: 40,
+  telegram: 60,
+  location: 120,
+} as const satisfies Record<Exclude<keyof AdData, "shopType" | "currency">, number>;
+
 export interface PhotoView {
   src: string;
   isSample: boolean;
