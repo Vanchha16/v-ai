@@ -105,7 +105,36 @@ const dictionary = {
   bigger: { km: "ធំជាង", en: "Bigger" },
   resetPart: { km: "ដាក់ដូចដើម", en: "Reset" },
   done: { km: "រួចរាល់", en: "Done" },
+  homeIntro: {
+    km: "ជ្រើសរើសប្រភេទហាង ដាក់រូបថតផលិតផល បញ្ចូលតម្លៃ ហើយទាញយកផ្ទាំងផ្សាយសម្រាប់ Facebook, Story និង TikTok។",
+    en: "Choose your shop type, add a product photo, type your price, and download a poster for Facebook, Story and TikTok.",
+  },
+  homeStart: { km: "ចាប់ផ្តើមបង្កើតផ្ទាំង", en: "Make an ad now" },
+  homeNoSignup: { km: "មិនបាច់ចុះឈ្មោះ។ ប្រើបានលើទូរស័ព្ទ។", en: "No sign-up. Works on your phone." },
+  homeExamples: { km: "ឧទាហរណ៍ (ហាងគំរូ មិនមែនហាងពិត)", en: "Examples (made-up shops)" },
+  homeChooseShop: { km: "តើអ្នកលក់អ្វី?", en: "What do you sell?" },
+  homeShopCta: { km: "បង្កើតផ្ទាំង", en: "Make a poster" },
+  homeHow: { km: "របៀបប្រើ", en: "How it works" },
+  homeStep1: { km: "ដាក់រូបថត", en: "Add a photo" },
+  homeStep1Text: { km: "ជ្រើសប្រភេទហាង ហើយដាក់រូបថតផលិតផលរបស់អ្នក។", en: "Choose your shop type and add a photo of your product." },
+  homeStep2: { km: "បញ្ចូលព័ត៌មាន", en: "Type the details" },
+  homeStep2Text: { km: "សរសេរឈ្មោះ តម្លៃ និងលេខទូរស័ព្ទ។ AI អាចជួយសរសេរចំណងជើង និង caption។", en: "Write the name, price and phone. AI can help with headlines and captions." },
+  homeStep3: { km: "ទាញយក", en: "Download" },
+  homeStep3Text: { km: "ជ្រើសរចនាប័ទ្ម រំកិលអក្សរបើចង់ ហើយទាញយកជារូប PNG។", en: "Pick a design, move the text if you like, and download a PNG." },
+  homeWhy: { km: "បង្កើតសម្រាប់ហាងនៅកម្ពុជា", en: "Made for shops in Cambodia" },
+  homePoint1: { km: "អក្សរខ្មែរត្រឹមត្រូវ", en: "Correct Khmer text" },
+  homePoint1Text: { km: "បន្ទាត់ចុះតែនៅចន្លោះពាក្យ មិនកាត់ពាក្យជាពីរទេ។", en: "Lines break only between words, never in the middle of one." },
+  homePoint2: { km: "តម្លៃពិតរបស់អ្នក", en: "Your real prices" },
+  homePoint2Text: { km: "តម្លៃ ការបញ្ចុះតម្លៃ និងលេខទំនាក់ទំនង មកពីអ្វីដែលអ្នកសរសេរតែប៉ុណ្ណោះ។ AI មិនអាចបង្កើតវាបានទេ។", en: "Prices, discounts and contacts come only from what you type. The AI cannot make them up." },
+  homePoint3: { km: "រូបថតនៅជាមួយអ្នក", en: "Your photo stays with you" },
+  homePoint3Text: { km: "រូបថតមិនផ្ញើទៅណាទេ លុះត្រាតែអ្នកសុំឲ្យ AI ជួយ។", en: "Your photo is not sent anywhere unless you ask the AI for help." },
+  homePoint4: { km: "ទំហំត្រឹមត្រូវ", en: "The right sizes" },
+  homePoint4Text: { km: "Facebook (1080×1350) និង Story/TikTok (1080×1920)។", en: "Facebook post (1080×1350) and Story/TikTok (1080×1920)." },
+  home: { km: "ទំព័រដើម", en: "Home" },
 } satisfies Record<string, Record<Lang, string>>;
+
+/** Reads ?lang= from a link. Khmer unless English is asked for. */
+export const langFrom = (value: unknown): Lang => (value === "en" ? "en" : "km");
 
 export type TextKey = keyof typeof dictionary;
 export const t = (key: TextKey, lang: Lang) => dictionary[key][lang];

@@ -7,8 +7,8 @@
 | 3. Six templates, sample data, PNG download | Done |
 | 4. `/api/analyze` and `/api/generate` with Gemini | Done |
 | 5. Full flow: AI suggestions, three captions, copy, move, resize, undo | Done |
-| 6. Home page | Next. `/` opens the ad maker for now |
-| 7. Full test run | To do |
+| 6. Home page | Done |
+| 7. Full test run | Next |
 | 8. Final notes | To do |
 
 ## Code
@@ -40,4 +40,7 @@
 - The photo is sent to Gemini only when the owner presses "Suggest from my photo", made smaller first (1024 px JPEG).
 - The access code is kept in the browser (localStorage) so the owner types it once.
 - Moved parts are saved per design and size. Moving keeps a part's centre on the poster; size is between half and double.
+- The home page is in Khmer; `?lang=en` shows English. Its links pass `shop` and `lang` to `/create`, so the ad maker opens with that shop type and language. Unknown values fall back to food and Khmer.
+- The home page examples are drawn with the real poster code and the made-up sample shops, and are labelled as made-up.
+- The home page makes no claims about price or plans, because there is no payment yet.
 - Undo covers the form, photo, design, size, colour and moved parts. Fast typing in one field, or quick presses of one move button, are one undo step. Ctrl+Z works when you are not typing in a field.

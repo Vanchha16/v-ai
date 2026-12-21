@@ -2,6 +2,7 @@
 
 import type Konva from "konva";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, ImagePlus, Minus, Plus, RotateCcw, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { brand } from "@/config/brand";
 import { FIELD_MAX, SAMPLES, SHOP_TYPES, SIZES, type AdData, type PhotoView, type ShopType, type SizeId } from "@/lib/ad";
@@ -37,21 +38,27 @@ interface Doc {
   adjust: Record<string, Adjustments>;
 }
 
-const FIRST: Doc = {
-  ad: SAMPLES.food,
+/** The first poster: the sample shop for the chosen shop type. */
+const firstDoc = (shop: ShopType): Doc => ({
+  ad: SAMPLES[shop],
   isSampleText: true,
-  photo: samplePhoto("food"),
-  templateId: TEMPLATES[0].id,
+  photo: samplePhoto(shop),
+  templateId: TEMPLATES.find((x) => x.shopType === shop)!.id,
   size: "portrait",
   adjust: {},
-};
+});
 const adjustKey = (templateId: string, size: SizeId) => `${templateId}:${size}`;
 
-export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProblem }) {
+export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLang = "km" }: {
+  aiProblem?: AiSetupProblem;
+  /** Shop type and language chosen on the home page. */
+  shop?: ShopType;
+  lang?: Lang;
+}) {
   const fonts = usePosterFonts();
-  const [lang, setLang] = useState<Lang>("km");
+  const [lang, setLang] = useState<Lang>(firstLang);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const history = useHistory<Doc>(FIRST);
+  const history = useHistory<Doc>(firstDoc(shop));
   const doc = history.value;
   const { ad, photo, templateId, size, mainColor } = doc;
   const update = (change: Partial<Doc> | ((d: Doc) => Partial<Doc>), key: string | null = null) =>
@@ -193,7 +200,9 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
   return (
     <div className={`flex h-dvh flex-col lg:grid lg:grid-cols-[360px_1fr_340px] ${aiProblem ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"}`}>
       <header className="flex items-center justify-between gap-3 border-b border-ink/15 bg-white px-4 py-2 lg:col-span-3">
-        <p className="text-lg font-bold text-brand">{brand.name}</p>
+        <Link href={lang === "en" ? "/?lang=en" : "/"} className="flex min-h-11 items-center text-lg font-bold text-brand" title={say("home")} data-testid="home-link">
+          {brand.name}
+        </Link>
         <div className="flex items-center gap-1">
           <button className="flex min-h-11 items-center gap-1 rounded-lg px-3 font-bold hover:bg-paper disabled:opacity-40"
             disabled={!history.canUndo} onClick={undo} data-testid="undo" title="Ctrl+Z">
