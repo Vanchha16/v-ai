@@ -1,56 +1,98 @@
 "use client";
 
 import type Konva from "konva";
-import { Download, ImagePlus } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, ImagePlus, Minus, Plus, RotateCcw, Undo2 } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { brand } from "@/config/brand";
-import { SAMPLES, SHOP_TYPES, SIZES, type AdData, type PhotoView, type ShopType, type SizeId } from "@/lib/ad";
+import { FIELD_MAX, SAMPLES, SHOP_TYPES, SIZES, type AdData, type PhotoView, type ShopType, type SizeId } from "@/lib/ad";
 import { AI_ERRORS } from "@/lib/ai/errors";
 import { t, type Lang, type TextKey } from "@/lib/i18n";
-import { layoutPoster, measureInBrowser } from "@/lib/layout";
+import { clampAdjust, layoutPoster, measureInBrowser, type Adjustments, type PartInfo } from "@/lib/layout";
 import { readPhoto } from "@/lib/photo";
 import { discountPercent, parsePrice } from "@/lib/price";
 import { TEMPLATES } from "@/templates";
-import { useBox, useImage, usePosterFonts } from "./hooks";
-import Poster, { exportPng } from "./Poster";
+import AiHelper, { type AiField } from "./AiHelper";
+import { useBox, useHistory, useImage, usePosterFonts } from "./hooks";
+import Poster, { exportPng, type PartChange } from "./Poster";
 
 const samplePhoto = (shop: ShopType): PhotoView => ({ src: `/samples/${shop}.svg`, isSample: true, zoom: 1, x: 0.5, y: 0.5 });
 const COLORS = ["#BF2C1B", "#D9541E", "#1F5B3F", "#0E6E7C", "#2340D9", "#5B2A86", "#8E2745", "#22252B"];
 const inputClass = "mt-1 block min-h-11 w-full rounded-lg border border-ink/25 bg-white px-3 py-2 text-base";
+/** One press of an arrow button moves a part this many poster pixels. */
+const STEP = 24;
 
 type Field = Exclude<keyof AdData, "shopType" | "currency">;
 /** Set by the server when the Gemini key or access code is missing. */
 export type AiSetupProblem = "no_key" | "no_access_setup" | null;
 
+/** Everything the owner can undo. */
+interface Doc {
+  ad: AdData;
+  isSampleText: boolean;
+  photo: PhotoView;
+  templateId: string;
+  size: SizeId;
+  mainColor?: string;
+  /** Moved and resized parts, kept per design and size. */
+  adjust: Record<string, Adjustments>;
+}
+
+const FIRST: Doc = {
+  ad: SAMPLES.food,
+  isSampleText: true,
+  photo: samplePhoto("food"),
+  templateId: TEMPLATES[0].id,
+  size: "portrait",
+  adjust: {},
+};
+const adjustKey = (templateId: string, size: SizeId) => `${templateId}:${size}`;
+
 export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProblem }) {
   const fonts = usePosterFonts();
   const [lang, setLang] = useState<Lang>("km");
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [ad, setAd] = useState<AdData>(SAMPLES.food);
-  const [isSampleText, setIsSampleText] = useState(true);
-  const [photo, setPhoto] = useState<PhotoView>(samplePhoto("food"));
+  const history = useHistory<Doc>(FIRST);
+  const doc = history.value;
+  const { ad, photo, templateId, size, mainColor } = doc;
+  const update = (change: Partial<Doc> | ((d: Doc) => Partial<Doc>), key: string | null = null) =>
+    history.set((d) => ({ ...d, ...(typeof change === "function" ? change(d) : change) }), key);
   const [photoError, setPhotoError] = useState<TextKey | null>(null);
-  const [templateId, setTemplateId] = useState(TEMPLATES[0].id);
-  const [size, setSize] = useState<SizeId>("portrait");
-  const [mainColor, setMainColor] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [exportError, setExportError] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
   const stage = useRef<Konva.Stage>(null);
   const [boxRef, box] = useBox();
   const image = useImage(photo.src);
-  const slow = useDeferredValue({ ad, photo, mainColor, size });
+  const slow = useDeferredValue(doc);
   const say = (key: TextKey) => t(key, lang);
 
   const template = TEMPLATES.find((x) => x.id === templateId)!;
+  const adjust = doc.adjust[adjustKey(templateId, size)];
   const layout = useMemo(
-    () => (fonts === "ready" ? layoutPoster(template, ad, size, measureInBrowser, mainColor) : null),
-    [fonts, template, ad, size, mainColor],
+    () => (fonts === "ready" ? layoutPoster(template, ad, size, measureInBrowser, mainColor, adjust) : null),
+    [fonts, template, ad, size, mainColor, adjust],
   );
   const templates = useMemo(
     () => [...TEMPLATES].sort((a, b) => Number(b.shopType === ad.shopType) - Number(a.shopType === ad.shopType)),
     [ad.shopType],
   );
+  const selectedPart = layout?.parts.find((p) => p.part === selected) ?? null;
+
+  const undoHistory = history.undo;
+  // Ctrl+Z (or ⌘Z) undoes, except while typing in a field, where the browser's own undo works.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !typing) {
+        e.preventDefault();
+        setSelected(null);
+        undoHistory();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undoHistory]);
 
   const price = parsePrice(ad.price);
   const problems: Partial<Record<Field | "photo", TextKey>> = {};
@@ -62,26 +104,51 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
   const firstProblem = Object.values(problems)[0];
 
   function chooseShop(shopType: ShopType) {
-    setAd(isSampleText ? SAMPLES[shopType] : { ...ad, shopType });
-    if (photo.isSample) setPhoto(samplePhoto(shopType));
-    setTemplateId(TEMPLATES.find((x) => x.shopType === shopType)!.id);
+    setSelected(null);
+    update((d) => ({
+      ad: d.isSampleText ? SAMPLES[shopType] : { ...d.ad, shopType },
+      photo: d.photo.isSample ? samplePhoto(shopType) : d.photo,
+      templateId: TEMPLATES.find((x) => x.shopType === shopType)!.id,
+    }));
   }
-  function set(field: Field, value: string) {
-    setAd({ ...ad, [field]: value });
-    setIsSampleText(false);
+  function set(field: Field, value: string, key: string | null = `field:${field}`) {
+    update((d) => ({ ad: { ...d.ad, [field]: value }, isSampleText: false }), key);
+  }
+  function applyAi(field: AiField, value: string) {
+    set(field, value.slice(0, FIELD_MAX[field]), null);
   }
   function clearText() {
     const empty = Object.fromEntries(Object.keys(ad).map((k) => [k, ""])) as unknown as AdData;
-    setAd({ ...empty, shopType: ad.shopType, currency: ad.currency });
-    setIsSampleText(false);
+    update({ ad: { ...empty, shopType: ad.shopType, currency: ad.currency }, isSampleText: false });
   }
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     const result = await readPhoto(file);
     if ("error" in result) return setPhotoError(result.error);
     setPhotoError(null);
-    if (!photo.isSample) URL.revokeObjectURL(photo.src);
-    setPhoto({ src: result.src, isSample: false, zoom: 1, x: 0.5, y: 0.5 });
+    // The old photo is kept in memory, so undo can bring it back.
+    update({ photo: { src: result.src, isSample: false, zoom: 1, x: 0.5, y: 0.5 } });
+  }
+  function changePart(part: number, change: PartChange, key: string | null = null) {
+    update((d) => {
+      const k = adjustKey(d.templateId, d.size);
+      const now = d.adjust[k]?.[part] ?? { dx: 0, dy: 0, s: 1 };
+      const tpl = TEMPLATES.find((x) => x.id === d.templateId)!;
+      const next = clampAdjust(tpl, d.size, part, { dx: now.dx + change.ddx, dy: now.dy + change.ddy, s: now.s * change.ratio });
+      return { adjust: { ...d.adjust, [k]: { ...d.adjust[k], [part]: next } } };
+    }, key);
+  }
+  function resetPart(part: number) {
+    update((d) => {
+      const k = adjustKey(d.templateId, d.size);
+      const rest = { ...d.adjust[k] };
+      delete rest[part];
+      return { adjust: { ...d.adjust, [k]: rest } };
+    });
+  }
+  function undo() {
+    setSelected(null);
+    history.undo();
   }
   async function download() {
     if (firstProblem) return setShowProblems(true);
@@ -102,6 +169,8 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
     }
   }
 
+  const partName = (p: PartInfo) => say(p.label === "badge" ? "partBadge" : p.label === "price" ? "partPrice" : p.label === "contact" ? "phone" : p.label === "discount" ? "partBadge" : p.label);
+
   const field = (name: Field, opts: { label?: TextKey; required?: boolean; mode?: "decimal" | "tel" } = {}) => {
     const problem = problems[name];
     const visible = problem && (showProblems || name === "originalPrice");
@@ -109,7 +178,7 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
       <label className="block">
         <span className="font-bold">{say(opts.label ?? name)}</span>
         {!opts.required && <span className="ml-2 text-sm text-ink/65">{say("optional")}</span>}
-        <input className={inputClass} value={ad[name]} inputMode={opts.mode} aria-invalid={Boolean(visible)}
+        <input className={inputClass} value={ad[name]} inputMode={opts.mode} aria-invalid={Boolean(visible)} maxLength={FIELD_MAX[name]}
           data-testid={name} onChange={(e) => set(name, e.target.value)} />
         {visible && <span className="mt-1 block text-sm text-red-700">{say(problem)}</span>}
       </label>
@@ -119,14 +188,21 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
   const sizes = SIZES[size];
   const posterWidth = Math.min(box.w, Math.floor((box.h * sizes.w) / sizes.h));
   const on = (n: number) => (step === n ? "block" : "hidden lg:block");
+  const iconButton = "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-ink/25 bg-white px-2 text-sm font-bold";
 
   return (
     <div className={`flex h-dvh flex-col lg:grid lg:grid-cols-[360px_1fr_340px] ${aiProblem ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"}`}>
       <header className="flex items-center justify-between gap-3 border-b border-ink/15 bg-white px-4 py-2 lg:col-span-3">
         <p className="text-lg font-bold text-brand">{brand.name}</p>
-        <button className="min-h-11 rounded-lg px-3 font-bold hover:bg-paper" onClick={() => setLang(lang === "km" ? "en" : "km")}>
-          {lang === "km" ? "English" : "ខ្មែរ"}
-        </button>
+        <div className="flex items-center gap-1">
+          <button className="flex min-h-11 items-center gap-1 rounded-lg px-3 font-bold hover:bg-paper disabled:opacity-40"
+            disabled={!history.canUndo} onClick={undo} data-testid="undo" title="Ctrl+Z">
+            <Undo2 aria-hidden size={20} /> {say("undo")}
+          </button>
+          <button className="min-h-11 rounded-lg px-3 font-bold hover:bg-paper" onClick={() => setLang(lang === "km" ? "en" : "km")}>
+            {lang === "km" ? "English" : "ខ្មែរ"}
+          </button>
+        </div>
       </header>
       {aiProblem && (
         <p role="status" data-testid="ai-problem" className="bg-gold/30 px-4 py-2 text-sm lg:col-span-3">
@@ -140,7 +216,8 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
           {fonts === "loading" && <p>{say("loading")}</p>}
           {layout && posterWidth > 0 && (
             <div className="shadow-xl" data-testid="poster">
-              <Poster layout={layout} image={image} view={photo} width={posterWidth} ref={stage} />
+              <Poster layout={layout} image={image} view={photo} width={posterWidth} ref={stage}
+                editable selected={selectedPart ? selected : null} onSelect={setSelected} onChange={(part, c) => changePart(part, c)} />
             </div>
           )}
         </div>
@@ -178,7 +255,7 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
                     <label key={key} className="flex min-h-11 items-center gap-3 text-sm">
                       <span className="w-28">{say(key === "zoom" ? "zoom" : key === "x" ? "moveX" : "moveY")}</span>
                       <input type="range" className="flex-1" min={min} max={max} step={0.01} value={photo[key]}
-                        onChange={(e) => setPhoto({ ...photo, [key]: Number(e.target.value) })} />
+                        onChange={(e) => update((d) => ({ photo: { ...d.photo, [key]: Number(e.target.value) } }), `photo:${key}`)} />
                     </label>
                   ))}
                 </div>
@@ -187,6 +264,7 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
           </section>
 
           <section className={`${on(2)} space-y-4`}>
+            <AiHelper ad={ad} photo={photo} lang={lang} setupProblem={aiProblem} onUse={applyAi} />
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">{say("details")}</h2>
               <button className="min-h-11 rounded-lg px-2 text-sm font-bold text-brand underline" onClick={clearText}>{say("clear")}</button>
@@ -200,7 +278,7 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
               <legend className="font-bold">{say("currency")}</legend>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {(["USD", "KHR"] as const).map((c) => (
-                  <button key={c} aria-pressed={ad.currency === c} onClick={() => setAd({ ...ad, currency: c })}
+                  <button key={c} aria-pressed={ad.currency === c} onClick={() => update((d) => ({ ad: { ...d.ad, currency: c } }))}
                     className={`min-h-11 rounded-lg border font-bold ${ad.currency === c ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
                     {c === "USD" ? "$ USD" : "៛ KHR"}
                   </button>
@@ -230,21 +308,61 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
             <legend className="font-bold">{say("size")}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {(["portrait", "story"] as const).map((s) => (
-                <button key={s} aria-pressed={size === s} onClick={() => setSize(s)} data-testid={`size-${s}`}
+                <button key={s} aria-pressed={size === s} onClick={() => { setSelected(null); update({ size: s }); }} data-testid={`size-${s}`}
                   className={`min-h-12 rounded-lg border px-2 text-sm font-bold ${size === s ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
                   {say(s)}
                 </button>
               ))}
             </div>
           </fieldset>
+
+          {layout && layout.parts.length > 0 && (
+            <fieldset data-testid="move-parts">
+              <legend className="font-bold">{say("movePart")}</legend>
+              <p className="text-sm text-ink/75">{say("editHint")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {layout.parts.map((p) => (
+                  <button key={p.part} aria-pressed={selected === p.part} data-testid={`part-${p.label}`}
+                    onClick={() => setSelected(selected === p.part ? null : p.part)}
+                    className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${selected === p.part ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
+                    {partName(p)}
+                  </button>
+                ))}
+              </div>
+              {selectedPart && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {([["moveLeft", ArrowLeft, -STEP, 0], ["moveUp", ArrowUp, 0, -STEP], ["moveDown", ArrowDown, 0, STEP], ["moveRight", ArrowRight, STEP, 0]] as const).map(
+                    ([label, Icon, ddx, ddy]) => (
+                      <button key={label} className={iconButton} aria-label={say(label)} title={say(label)} data-testid={label}
+                        onClick={() => changePart(selectedPart.part, { ddx, ddy, ratio: 1 }, `move:${selectedPart.part}`)}>
+                        <Icon aria-hidden size={20} />
+                      </button>
+                    ),
+                  )}
+                  <button className={iconButton} data-testid="smaller" onClick={() => changePart(selectedPart.part, { ddx: 0, ddy: 0, ratio: 1 / 1.1 }, `size:${selectedPart.part}`)}>
+                    <Minus aria-hidden size={18} /> {say("smaller")}
+                  </button>
+                  <button className={iconButton} data-testid="bigger" onClick={() => changePart(selectedPart.part, { ddx: 0, ddy: 0, ratio: 1.1 }, `size:${selectedPart.part}`)}>
+                    <Plus aria-hidden size={18} /> {say("bigger")}
+                  </button>
+                  <button className={iconButton} data-testid="reset-part" onClick={() => resetPart(selectedPart.part)}>
+                    <RotateCcw aria-hidden size={18} /> {say("resetPart")}
+                  </button>
+                  <button className={`${iconButton} border-brand text-brand`} onClick={() => setSelected(null)}>{say("done")}</button>
+                </div>
+              )}
+            </fieldset>
+          )}
+
           <fieldset>
             <legend className="font-bold">{say("design")}</legend>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {templates.map((x) => (
-                <button key={x.id} aria-pressed={x.id === templateId} onClick={() => setTemplateId(x.id)} data-testid={`template-${x.id}`}
+                <button key={x.id} aria-pressed={x.id === templateId} onClick={() => { setSelected(null); update({ templateId: x.id }); }} data-testid={`template-${x.id}`}
                   className={`flex flex-col items-center rounded-lg border-3 p-1 text-xs ${x.id === templateId ? "border-brand font-bold" : "border-transparent"}`}>
                   {fonts === "ready" && (
-                    <Poster layout={layoutPoster(x, slow.ad, slow.size, measureInBrowser, slow.mainColor)} image={image} view={slow.photo} width={84} />
+                    <Poster layout={layoutPoster(x, slow.ad, slow.size, measureInBrowser, slow.mainColor, slow.adjust[adjustKey(x.id, slow.size)])}
+                      image={image} view={slow.photo} width={84} />
                   )}
                   <span className="mt-1">{x.name[lang]}</span>
                 </button>
@@ -254,16 +372,16 @@ export default function AdMaker({ aiProblem = null }: { aiProblem?: AiSetupProbl
           <fieldset>
             <legend className="font-bold">{say("color")}</legend>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button aria-pressed={!mainColor} onClick={() => setMainColor(undefined)}
+              <button aria-pressed={!mainColor} onClick={() => update({ mainColor: undefined })}
                 className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${mainColor ? "border-ink/25 bg-white" : "border-brand bg-brand text-white"}`}>
                 {say("original")}
               </button>
               {COLORS.map((c) => (
-                <button key={c} aria-label={c} aria-pressed={mainColor === c} onClick={() => setMainColor(c)} style={{ background: c }}
+                <button key={c} aria-label={c} aria-pressed={mainColor === c} onClick={() => update({ mainColor: c })} style={{ background: c }}
                   className={`size-11 rounded-lg ${mainColor === c ? "ring-3 ring-gold ring-offset-2" : ""}`} />
               ))}
               <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="color" className="size-11 cursor-pointer" value={mainColor ?? template.palette.main} onChange={(e) => setMainColor(e.target.value)} />
+                <input type="color" className="size-11 cursor-pointer" value={mainColor ?? template.palette.main} onChange={(e) => update({ mainColor: e.target.value }, "color")} />
                 {say("ownColor")}
               </label>
             </div>

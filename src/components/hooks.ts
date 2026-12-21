@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadPosterFonts } from "@/lib/fonts";
+import { record, startHistory, undo } from "@/lib/history";
 
 export function usePosterFonts(): "loading" | "ready" | "error" {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -39,4 +40,14 @@ export function useBox(): [(node: HTMLElement | null) => void, { w: number; h: n
     return () => observer.disconnect();
   }, [node]);
   return [useCallback((n) => setNode(n), []), box];
+}
+
+/** A value with undo. `set(next, key)`: changes with the same key close together are one undo step. */
+export function useHistory<T>(initial: T) {
+  const [h, setH] = useState(() => startHistory(initial));
+  const set = useCallback((next: T | ((prev: T) => T), key: string | null = null) => {
+    setH((cur) => record(cur, typeof next === "function" ? (next as (prev: T) => T)(cur.now) : next, key, Date.now()));
+  }, []);
+  const back = useCallback(() => setH(undo), []);
+  return { value: h.now, set, undo: back, canUndo: h.past.length > 0 };
 }

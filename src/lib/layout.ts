@@ -6,13 +6,34 @@ import { fitText, type Measure } from "./khmer-text";
 import { discountPercent, formatPrice, parsePrice } from "./price";
 
 /** Simple drawing steps. The canvas component only follows these. */
-export type Op =
+export type Op = (
   | { op: "rect"; x: number; y: number; w: number; h: number; fill: string; radius: number }
   | { op: "circle"; cx: number; cy: number; r: number; fill?: string; stroke?: string; strokeWidth?: number }
   | { op: "burst"; cx: number; cy: number; r: number; fill: string }
   | { op: "photo"; x: number; y: number; w: number; h: number; shape: "rect" | "arch" | "circle"; radius: number }
   | { op: "text"; x: number; y: number; h: number; text: string; size: number; font: FontId; weight: number; fill: string }
-  | { op: "line"; x1: number; x2: number; y: number; stroke: string; width: number };
+  | { op: "line"; x1: number; x2: number; y: number; stroke: string; width: number }
+) & {
+  /** Which movable part this belongs to (the template element number). Missing for the background. */
+  part?: number;
+};
+
+/** How the owner moved and resized one part. dx and dy are in poster pixels; s is the size (1 = as designed). */
+export interface Adjust {
+  dx: number;
+  dy: number;
+  s: number;
+}
+export type Adjustments = Record<number, Adjust>;
+export const MIN_SCALE = 0.5;
+export const MAX_SCALE = 2;
+
+/** A part the owner can move: a block of text, or the discount badge. */
+export interface PartInfo {
+  part: number;
+  /** What it shows first, for its name on screen. */
+  label: TextField | "price" | "badge";
+}
 
 export type MeasureFont = (font: FontId, weight: number, size: number) => Measure;
 
@@ -22,6 +43,53 @@ export interface PosterLayout {
   ops: Op[];
   /** Fields that are too long to fit, so the form can warn about them. */
   tooLong: TextField[];
+  /** The parts that are on the poster now and can be moved. */
+  parts: PartInfo[];
+}
+
+const isMovable = (el: Element) => el.kind === "stack" || el.kind === "badge";
+
+function centerOf(el: Element): { x: number; y: number } {
+  if (el.kind === "circle" || el.kind === "badge") return { x: el.cx, y: el.cy };
+  return { x: el.x + el.w / 2, y: el.y + el.h / 2 };
+}
+
+function scaleItem(item: StackItem, s: number): StackItem {
+  if (item.kind === "rule") return { ...item, width: Math.round(item.width * s) };
+  if (item.kind === "price") return { ...item, max: Math.round(item.max * s) };
+  return { ...item, max: Math.round(item.max * s), min: Math.max(12, Math.round(item.min * s)) };
+}
+
+/** The element after the owner's move and resize. Resizing keeps the centre in place. */
+export function adjustElement(el: Element, a: Adjust | undefined): Element {
+  if (!a) return el;
+  if (el.kind === "badge") return { ...el, cx: el.cx + a.dx, cy: el.cy + a.dy, r: el.r * a.s };
+  if (el.kind !== "stack") return el;
+  const w = el.w * a.s;
+  const h = el.h * a.s;
+  return {
+    ...el,
+    x: el.x + (el.w - w) / 2 + a.dx,
+    y: el.y + (el.h - h) / 2 + a.dy,
+    w,
+    h,
+    gap: el.gap * a.s,
+    items: el.items.map((it) => scaleItem(it, a.s)),
+  };
+}
+
+/** Keeps a part's centre on the poster and its size between half and double. */
+export function clampAdjust(template: Template, size: SizeId, part: number, a: Adjust): Adjust {
+  const el = template.layout[size][part];
+  if (!el || !isMovable(el)) return { dx: 0, dy: 0, s: 1 };
+  const { w, h } = SIZES[size];
+  const c = centerOf(el);
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  return {
+    dx: Math.round(clamp(a.dx, -c.x, w - c.x)),
+    dy: Math.round(clamp(a.dy, -c.y, h - c.y)),
+    s: Math.round(clamp(a.s, MIN_SCALE, MAX_SCALE) * 100) / 100,
+  };
 }
 
 /** Numbers in a phone number must stay on one line. */
@@ -50,6 +118,7 @@ export function layoutPoster(
   size: SizeId,
   measure: MeasureFont,
   mainColor?: string,
+  adjust: Adjustments = {},
 ): PosterLayout {
   const palette: Palette = mainColor ? { ...template.palette, main: mainColor } : template.palette;
   const color = (token: ColorToken, on?: ColorToken): string => {
@@ -64,6 +133,7 @@ export function layoutPoster(
   const percent = discountPercent(price, original);
   const tooLong = new Set<TextField>();
   const ops: Op[] = [];
+  const parts: PartInfo[] = [];
 
   /** What the text sits on: used to keep a customer's own colour readable. */
   const backgroundOf = (x: number, y: number): ColorToken => {
@@ -153,12 +223,23 @@ export function layoutPoster(
     };
   };
 
-  for (const el of template.layout[size] as Element[]) {
+  const elements = template.layout[size].map((el, i) => adjustElement(el, adjust[i]));
+  elements.forEach((el, part) => {
+    const start = ops.length;
+    drawElement(el);
+    if (!isMovable(el) || ops.length === start) return;
+    for (let i = start; i < ops.length; i++) ops[i] = { ...ops[i], part };
+    const first = el.kind === "stack" ? el.items.find((it) => it.kind !== "rule" && (it.kind === "price" ? price : fieldText(it.field, ad, percent))) : null;
+    parts.push({ part, label: el.kind === "badge" ? "badge" : first?.kind === "text" ? first.field : "price" });
+  });
+  return { width: SIZES[size].w, height: SIZES[size].h, ops, tooLong: [...tooLong], parts };
+
+  function drawElement(el: Element) {
     if (el.kind === "rect") ops.push({ op: "rect", x: el.x, y: el.y, w: el.w, h: el.h, fill: color(el.fill), radius: el.radius ?? 0 });
     else if (el.kind === "circle") ops.push({ op: "circle", cx: el.cx, cy: el.cy, r: el.r, fill: el.fill && color(el.fill), stroke: el.stroke && color(el.stroke), strokeWidth: el.strokeWidth });
     else if (el.kind === "photo") ops.push({ op: "photo", x: el.x, y: el.y, w: el.w, h: el.h, shape: el.shape, radius: el.radius ?? 0 });
     else if (el.kind === "badge") {
-      if (!percent) continue;
+      if (!percent) return;
       ops.push(el.shape === "burst" ? { op: "burst", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) } : { op: "circle", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) });
       const t = `-${percent}%`;
       const inner = el.shape === "burst" ? 1.45 : 1.55;
@@ -182,7 +263,6 @@ export function layoutPoster(
       }
     }
   }
-  return { width: SIZES[size].w, height: SIZES[size].h, ops, tooLong: [...tooLong] };
 }
 
 let context: CanvasRenderingContext2D | null = null;

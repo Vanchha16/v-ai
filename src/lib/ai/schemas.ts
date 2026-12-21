@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SHOP_TYPES } from "../ad";
+import { FIELD_MAX, SHOP_TYPES } from "../ad";
 
 const text = (max: number) => z.string().trim().max(max);
 const field = (max: number) => text(max).default("");
@@ -7,18 +7,18 @@ const field = (max: number) => text(max).default("");
 /** What the form sends. Every field has a size limit, so nobody can send a huge text. */
 export const adFormSchema = z.object({
   shopType: z.enum(SHOP_TYPES),
-  businessName: field(80),
-  headline: field(120),
-  productName: field(80),
-  description: field(200),
-  details: field(120),
-  price: field(20),
-  originalPrice: field(20),
+  businessName: field(FIELD_MAX.businessName),
+  headline: field(FIELD_MAX.headline),
+  productName: field(FIELD_MAX.productName),
+  description: field(FIELD_MAX.description),
+  details: field(FIELD_MAX.details),
+  price: field(FIELD_MAX.price),
+  originalPrice: field(FIELD_MAX.originalPrice),
   currency: z.enum(["USD", "KHR"]).default("USD"),
-  promotion: field(120),
-  phone: field(40),
-  telegram: field(60),
-  location: field(120),
+  promotion: field(FIELD_MAX.promotion),
+  phone: field(FIELD_MAX.phone),
+  telegram: field(FIELD_MAX.telegram),
+  location: field(FIELD_MAX.location),
 });
 export type AdForm = z.infer<typeof adFormSchema>;
 
@@ -41,7 +41,7 @@ export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 
 export const generateRequestSchema = z.object({
   lang,
-  form: adFormSchema.extend({ productName: text(80).min(1) }),
+  form: adFormSchema.extend({ productName: text(FIELD_MAX.productName).min(1) }),
 });
 export type GenerateRequest = z.infer<typeof generateRequestSchema>;
 

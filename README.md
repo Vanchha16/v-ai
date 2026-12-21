@@ -1,6 +1,6 @@
 # V-AI Production
 
-Turn one product photo into a finished Khmer ad. This version makes the posters and has the AI routes. The ad maker does not use the AI yet.
+Turn one product photo into a finished Khmer ad, with AI suggestions and captions. You can move and resize text on the poster, and undo.
 
 ## Start
 
@@ -39,6 +39,9 @@ npm run build
 | Khmer and English interface text | `src/lib/i18n.ts` |
 | Sample shops (made up) | `src/lib/ad.ts` |
 | AI routes | `src/app/api/analyze`, `src/app/api/generate` |
+| AI help box and captions | `src/components/AiHelper.tsx` |
+| Price and contacts under captions | `src/lib/caption.ts` |
+| Undo | `src/lib/history.ts` |
 | What the AI is asked | `src/lib/ai/prompts.ts` |
 | Invented price, percentage and phone check | `src/lib/ai/guard.ts` |
 | Access code, daily limit, time limit, retry | `src/lib/ai/server.ts` |
