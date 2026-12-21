@@ -7,6 +7,7 @@
 - Added a check that rejects any price, percentage, phone number or contact the AI wrote that is not in the form.
 - Added an access code, a daily limit and a 30 second time limit.
 - The ad maker now says on screen when `GEMINI_API_KEY` or `ACCESS_CODE` is missing on the server.
+- Set up git and pushed to GitHub. Test output is ignored and line endings are kept as LF.
 - Added `.env.example`, unit tests for the AI routes and the invented price check, and browser tests for the API.
 
 ## 0.1.0 (2026-12-21)

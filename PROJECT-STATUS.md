@@ -11,6 +11,11 @@
 | 7. Full test run | To do |
 | 8. Final notes | To do |
 
+## Code
+
+- Git repository on GitHub: https://github.com/Vanchha16/v-ai (branch `main`).
+- `.env.local`, `node_modules`, `.next` and test output are not committed.
+
 ## Not included yet
 
 - The AI routes work, but the ad maker has no AI buttons yet (step 5). People still type the text themselves.
