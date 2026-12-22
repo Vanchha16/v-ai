@@ -51,8 +51,8 @@ export default async function Home({ searchParams }: Props) {
   return (
     <div lang={lang} className="min-h-dvh bg-white">
       <header className="sticky top-0 z-30 border-b border-ink/10 bg-white/90 backdrop-blur-md">
-        <div className="flex items-center justify-between gap-3 px-4 py-2 lg:px-10">
-          <Logo className="text-lg" />
+        <div className="flex items-center justify-between gap-3 px-4 py-2 max-[319px]:gap-1 max-[319px]:px-2 lg:px-10">
+          <Logo className="text-lg max-[319px]:text-sm" />
           <Link href={lang === "km" ? "/?lang=en" : "/"} hrefLang={lang === "km" ? "en" : "km"} data-testid="home-lang"
             className="press flex min-h-11 items-center rounded-lg px-3 font-bold hover:bg-ink/5">
             {lang === "km" ? "English" : "ខ្មែរ"}

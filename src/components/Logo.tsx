@@ -13,11 +13,11 @@ export function LogoMark({ size = 32 }: { size?: number }) {
 }
 
 /** Logo mark and product name, on one line. */
-export default function Logo({ size = 32, className = "" }: { size?: number; className?: string }) {
+export default function Logo({ size = 32, className = "", nameClass = "" }: { size?: number; className?: string; nameClass?: string }) {
   return (
     <span className={`flex items-center gap-2 whitespace-nowrap font-bold text-brand ${className}`}>
       <LogoMark size={size} />
-      {brand.name}
+      <span className={nameClass}>{brand.name}</span>
     </span>
   );
 }

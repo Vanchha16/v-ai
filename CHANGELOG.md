@@ -10,6 +10,7 @@
 - Added skeleton loading: grey shapes in the real layout while the home stage, the ad maker, the poster fonts and AI suggestions load.
 - Small motion when you act: buttons sink when pressed, a new step slides in on phones, the poster fades in when you change design or size, and AI suggestions fade in.
 - Shop owners now see a plain "AI help is not available right now" message. The technical reason shows only while developing.
+- Fixed: the headers no longer run off the side on very narrow screens (under 320 px).
 - Fixed: tapping Download while a new photo was still being read could say there was no photo. Download now waits for the photo.
 
 ## 0.4.0 (2026-12-21)

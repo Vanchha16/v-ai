@@ -207,7 +207,7 @@ export default function AdMaker({ aiProblem = null, aiDetails = false, shop = "f
     <div className={`flex h-dvh flex-col lg:grid lg:grid-cols-[360px_1fr_340px] ${aiProblem && aiDetails ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"}`}>
       <header className="flex items-center justify-between gap-2 border-b border-ink/15 bg-white px-4 py-2 lg:col-span-3">
         <Link href={lang === "en" ? "/?lang=en" : "/"} className="flex min-h-11 min-w-0 items-center text-base sm:text-lg" title={say("home")} aria-label={`${brand.name}, ${say("home")}`} data-testid="home-link">
-          <Logo size={30} />
+          <Logo size={30} nameClass="max-[319px]:hidden" />
         </Link>
         <div className="flex shrink-0 items-center gap-1">
           <button className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 font-bold hover:bg-paper disabled:opacity-40 sm:px-3"
