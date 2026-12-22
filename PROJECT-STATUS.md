@@ -8,6 +8,7 @@
 | 4. `/api/analyze` and `/api/generate` with Gemini | Done |
 | 5. Full flow: AI suggestions, three captions, copy, move, resize, undo | Done |
 | 6. Home page | Done |
+| 6b. Design pass: new look, real-looking photos, skeletons, motion | Done |
 | 7. Full test run | Next |
 | 8. Final notes | To do |
 
@@ -42,5 +43,10 @@
 - Moved parts are saved per design and size. Moving keeps a part's centre on the poster; size is between half and double.
 - The home page is in Khmer; `?lang=en` shows English. Its links pass `shop` and `lang` to `/create`, so the ad maker opens with that shop type and language. Unknown values fall back to food and Khmer.
 - The home page examples are drawn with the real poster code and the made-up sample shops, and are labelled as made-up.
+- Look: "photo first, calm" (direction A of three sketches). Text is near-black on white; the discount is a small flat tag; the product photo does the selling.
+- Sample photos in `public/samples/*.jpg` were made with Figma's AI image tool. They are only examples, and a poster cannot be downloaded with one.
+- Motion is kept to one moment on the home page (the photo and poster changing) plus small answers to taps. Everything stops when the device asks for reduced motion.
+- No page-to-page animation: React's view transitions made the ad maker miss a tap right after it opened, so they were taken out.
+- When the AI is not set up, shop owners see a plain message; the missing setting is shown only in development (`NODE_ENV` not `production`).
 - The home page makes no claims about price or plans, because there is no payment yet.
 - Undo covers the form, photo, design, size, colour and moved parts. Fast typing in one field, or quick presses of one move button, are one undo step. Ctrl+Z works when you are not typing in a field.

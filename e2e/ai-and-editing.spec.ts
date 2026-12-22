@@ -95,10 +95,10 @@ test("a text block can be moved and resized, and undo puts it back", async ({ pa
   await page.waitForTimeout(300);
   const before = await poster.screenshot();
 
-  await page.getByTestId("part-headline").click();
+  await page.getByTestId("part-businessName").click();
   for (let i = 0; i < 3; i++) await page.getByTestId("moveUp").click();
   await page.getByTestId("bigger").click();
-  await page.getByTestId("part-headline").click(); // done: hide the selection frame
+  await page.getByTestId("part-businessName").click(); // done: hide the selection frame
   await page.waitForTimeout(300);
   expect(Buffer.compare(await poster.screenshot(), before)).not.toBe(0);
 

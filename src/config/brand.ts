@@ -5,5 +5,6 @@ export const brand = {
     km: "បង្កើតផ្ទាំងផ្សាយពាណិជ្ជកម្មពីរូបថតតែមួយ",
     en: "Make an ad from just one photo",
   },
-  colors: { primary: "#0B7A53", accent: "#FFC933", paper: "#FAF8F2", ink: "#1B2A24" },
+  /** primary: logo and links. accent: highlights. paper: page background. ink: text and main buttons. */
+  colors: { primary: "#0B7A53", accent: "#FFC933", paper: "#F6F6F4", ink: "#1C1C1A" },
 } as const;

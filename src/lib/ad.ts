@@ -50,6 +50,9 @@ export interface PhotoView {
   y: number;
 }
 
+/** Realistic sample photos, made with an AI image tool. Only for examples; a poster cannot be downloaded with one. */
+export const samplePhotoSrc = (shop: ShopType) => `/samples/${shop}.jpg`;
+
 /** Sample shops are made up. They only show what a finished poster looks like. */
 export const SAMPLES: Record<ShopType, AdData> = {
   food: {

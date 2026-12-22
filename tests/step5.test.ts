@@ -84,7 +84,7 @@ describe("moving and resizing parts", () => {
 
   it("lists the parts that can be moved", () => {
     const layout = layoutPoster(template, SAMPLES.food, "portrait", measure);
-    expect(layout.parts.map((p) => p.label)).toEqual(["businessName", "badge", "headline"]);
+    expect(layout.parts.map((p) => p.label)).toEqual(["badge", "businessName", "price"]);
     const noDiscount = layoutPoster(template, { ...SAMPLES.food, originalPrice: "" }, "portrait", measure);
     expect(noDiscount.parts.map((p) => p.label)).not.toContain("badge");
   });

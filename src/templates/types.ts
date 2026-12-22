@@ -36,8 +36,8 @@ export type Element =
   | { kind: "rect"; x: number; y: number; w: number; h: number; fill: ColorToken; radius?: number }
   | { kind: "circle"; cx: number; cy: number; r: number; fill?: ColorToken; stroke?: ColorToken; strokeWidth?: number }
   | { kind: "photo"; x: number; y: number; w: number; h: number; shape: "rect" | "arch" | "circle"; radius?: number }
-  /** Shows the discount. Hidden when there is no real discount. */
-  | { kind: "badge"; cx: number; cy: number; r: number; shape: "burst" | "circle"; fill: ColorToken; color: ColorToken }
+  /** Shows the discount. Hidden when there is no real discount. A "tag" is a flat label 2r wide. */
+  | { kind: "badge"; cx: number; cy: number; r: number; shape: "burst" | "circle" | "tag"; fill: ColorToken; color: ColorToken }
   /** Items placed under each other. They shrink together if the box is too small. */
   | { kind: "stack"; x: number; y: number; w: number; h: number; align: "left" | "center"; valign: "top" | "middle" | "bottom"; gap: number; items: StackItem[] };
 

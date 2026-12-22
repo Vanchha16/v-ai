@@ -76,6 +76,10 @@ const dictionary = {
   aiBusy: { km: "AI រវល់ពេក។ សូមរង់ចាំបន្តិច ហើយព្យាយាមម្តងទៀត។", en: "The AI is busy. Please wait a moment and try again." },
   aiFailed: { km: "AI មិនដំណើរការនៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀត។", en: "The AI is not working right now. Please try again." },
   aiHelp: { km: "ជំនួយ AI", en: "AI help" },
+  aiUnavailable: {
+    km: "ជំនួយ AI មិនទាន់អាចប្រើបានទេពេលនេះ។ អ្នកនៅតែអាចបង្កើតផ្ទាំងដោយសរសេរអក្សរខ្លួនឯង។",
+    en: "AI help is not available right now. You can still make a poster by typing the text yourself.",
+  },
   aiCheck: { km: "AI អាចខុស។ សូមពិនិត្យមុនប្រើ។ តម្លៃ និងលេខទំនាក់ទំនង មកពីទម្រង់របស់អ្នកតែប៉ុណ្ណោះ។", en: "The AI can be wrong. Check before you use it. Prices and contacts come only from your form." },
   accessCode: { km: "លេខកូដចូលប្រើ AI", en: "AI access code" },
   aiFromPhoto: { km: "ណែនាំពីរូបថត", en: "Suggest from my photo" },
@@ -131,6 +135,9 @@ const dictionary = {
   homePoint4: { km: "ទំហំត្រឹមត្រូវ", en: "The right sizes" },
   homePoint4Text: { km: "Facebook (1080×1350) និង Story/TikTok (1080×1920)។", en: "Facebook post (1080×1350) and Story/TikTok (1080×1920)." },
   home: { km: "ទំព័រដើម", en: "Home" },
+  pause: { km: "ផ្អាក", en: "Pause" },
+  play: { km: "លេង", en: "Play" },
+  homeShopPhotoNote: { km: "រូបថតគំរូ", en: "Sample photo" },
 } satisfies Record<string, Record<Lang, string>>;
 
 /** Reads ?lang= from a link. Khmer unless English is asked for. */

@@ -48,4 +48,4 @@ npm run build
 | Invented price, percentage and phone check | `src/lib/ai/guard.ts` |
 | Access code, daily limit, time limit, retry | `src/lib/ai/server.ts` |
 
-Photos are opened in the browser and are not uploaded. The fonts use the SIL Open Font License; each licence is in `public/fonts`.
+Photos are opened in the browser and are not uploaded. The sample product photos in `public/samples` were made with an AI image tool, for examples only. The fonts use the SIL Open Font License; each licence is in `public/fonts`.

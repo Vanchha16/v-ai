@@ -9,5 +9,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
   await connection();
   const query = await searchParams;
   const shop = SHOP_TYPES.find((s) => s === query.shop) as ShopType | undefined;
-  return <AdMakerLoader aiProblem={aiSetupProblem()} shop={shop ?? "food"} lang={langFrom(query.lang)} />;
+  // The technical reason (which setting is missing) is shown only while developing.
+  const aiDetails = process.env.NODE_ENV !== "production";
+  return <AdMakerLoader aiProblem={aiSetupProblem()} aiDetails={aiDetails} shop={shop ?? "food"} lang={langFrom(query.lang)} />;
 }
