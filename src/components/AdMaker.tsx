@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, ImagePlus, Minus, 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { brand } from "@/config/brand";
-import { FIELD_MAX, SAMPLES, SHOP_TYPES, SIZES, type AdData, type PhotoView, type ShopType, type SizeId } from "@/lib/ad";
+import { FIELD_MAX, SAMPLES, samplePhotoSrc, SHOP_TYPES, SIZES, type AdData, type PhotoView, type ShopType, type SizeId } from "@/lib/ad";
 import { AI_ERRORS } from "@/lib/ai/errors";
 import { t, type Lang, type TextKey } from "@/lib/i18n";
 import { clampAdjust, layoutPoster, measureInBrowser, type Adjustments, type PartInfo } from "@/lib/layout";
@@ -13,10 +13,11 @@ import { readPhoto } from "@/lib/photo";
 import { discountPercent, parsePrice } from "@/lib/price";
 import { TEMPLATES } from "@/templates";
 import AiHelper, { type AiField } from "./AiHelper";
+import Logo from "./Logo";
 import { useBox, useHistory, useImage, usePosterFonts } from "./hooks";
 import Poster, { exportPng, type PartChange } from "./Poster";
 
-const samplePhoto = (shop: ShopType): PhotoView => ({ src: `/samples/${shop}.svg`, isSample: true, zoom: 1, x: 0.5, y: 0.5 });
+const samplePhoto = (shop: ShopType): PhotoView => ({ src: samplePhotoSrc(shop), isSample: true, zoom: 1, x: 0.5, y: 0.5 });
 const COLORS = ["#BF2C1B", "#D9541E", "#1F5B3F", "#0E6E7C", "#2340D9", "#5B2A86", "#8E2745", "#22252B"];
 const inputClass = "mt-1 block min-h-11 w-full rounded-lg border border-ink/25 bg-white px-3 py-2 text-base";
 /** One press of an arrow button moves a part this many poster pixels. */
@@ -49,8 +50,10 @@ const firstDoc = (shop: ShopType): Doc => ({
 });
 const adjustKey = (templateId: string, size: SizeId) => `${templateId}:${size}`;
 
-export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLang = "km" }: {
+export default function AdMaker({ aiProblem = null, aiDetails = false, shop = "food", lang: firstLang = "km" }: {
   aiProblem?: AiSetupProblem;
+  /** Show which server setting is missing. Only while developing; shop owners get a plain message. */
+  aiDetails?: boolean;
   /** Shop type and language chosen on the home page. */
   shop?: ShopType;
   lang?: Lang;
@@ -65,6 +68,8 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
     history.set((d) => ({ ...d, ...(typeof change === "function" ? change(d) : change) }), key);
   const [photoError, setPhotoError] = useState<TextKey | null>(null);
   const [busy, setBusy] = useState(false);
+  /** A new photo is being read. Download waits for it, so the poster never goes out with the old one. */
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [exportError, setExportError] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -130,7 +135,8 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
   }
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
-    const result = await readPhoto(file);
+    setPhotoBusy(true);
+    const result = await readPhoto(file).finally(() => setPhotoBusy(false));
     if ("error" in result) return setPhotoError(result.error);
     setPhotoError(null);
     // The old photo is kept in memory, so undo can bring it back.
@@ -194,26 +200,26 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
 
   const sizes = SIZES[size];
   const posterWidth = Math.min(box.w, Math.floor((box.h * sizes.w) / sizes.h));
-  const on = (n: number) => (step === n ? "block" : "hidden lg:block");
+  const on = (n: number) => (step === n ? "block step-in" : "hidden lg:block");
   const iconButton = "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-ink/25 bg-white px-2 text-sm font-bold";
 
   return (
-    <div className={`flex h-dvh flex-col lg:grid lg:grid-cols-[360px_1fr_340px] ${aiProblem ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"}`}>
-      <header className="flex items-center justify-between gap-3 border-b border-ink/15 bg-white px-4 py-2 lg:col-span-3">
-        <Link href={lang === "en" ? "/?lang=en" : "/"} className="flex min-h-11 items-center text-lg font-bold text-brand" title={say("home")} data-testid="home-link">
-          {brand.name}
+    <div className={`flex h-dvh flex-col lg:grid lg:grid-cols-[360px_1fr_340px] ${aiProblem && aiDetails ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]"}`}>
+      <header className="flex items-center justify-between gap-2 border-b border-ink/15 bg-white px-4 py-2 lg:col-span-3">
+        <Link href={lang === "en" ? "/?lang=en" : "/"} className="flex min-h-11 min-w-0 items-center text-base sm:text-lg" title={say("home")} aria-label={`${brand.name}, ${say("home")}`} data-testid="home-link">
+          <Logo size={30} nameClass="max-[319px]:hidden" />
         </Link>
-        <div className="flex items-center gap-1">
-          <button className="flex min-h-11 items-center gap-1 rounded-lg px-3 font-bold hover:bg-paper disabled:opacity-40"
-            disabled={!history.canUndo} onClick={undo} data-testid="undo" title="Ctrl+Z">
-            <Undo2 aria-hidden size={20} /> {say("undo")}
+        <div className="flex shrink-0 items-center gap-1">
+          <button className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 font-bold hover:bg-paper disabled:opacity-40 sm:px-3"
+            disabled={!history.canUndo} onClick={undo} data-testid="undo" title={`${say("undo")} (Ctrl+Z)`} aria-label={say("undo")}>
+            <Undo2 aria-hidden size={20} /> <span className="hidden min-[400px]:inline">{say("undo")}</span>
           </button>
           <button className="min-h-11 rounded-lg px-3 font-bold hover:bg-paper" onClick={() => setLang(lang === "km" ? "en" : "km")}>
             {lang === "km" ? "English" : "ខ្មែរ"}
           </button>
         </div>
       </header>
-      {aiProblem && (
+      {aiProblem && aiDetails && (
         <p role="status" data-testid="ai-problem" className="bg-gold/30 px-4 py-2 text-sm lg:col-span-3">
           {say(AI_ERRORS[aiProblem].text)}
         </p>
@@ -222,9 +228,11 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
       <main className="flex h-[38dvh] shrink-0 items-center justify-center bg-ink/10 p-3 lg:order-2 lg:h-auto lg:min-h-0 lg:p-8">
         <div ref={boxRef} className="flex h-full w-full items-center justify-center">
           {fonts === "error" && <p role="alert">{say("fontError")}</p>}
-          {fonts === "loading" && <p>{say("loading")}</p>}
+          {fonts === "loading" && posterWidth > 0 && (
+            <div className="skeleton" style={{ width: posterWidth, aspectRatio: `${sizes.w} / ${sizes.h}` }} role="status" aria-label={say("loading")} />
+          )}
           {layout && posterWidth > 0 && (
-            <div className="shadow-xl" data-testid="poster">
+            <div key={`${templateId}:${size}`} className={`poster-in relative shadow-xl ${photoBusy ? "skeleton" : ""}`} data-testid="poster" aria-busy={photoBusy}>
               <Poster layout={layout} image={image} view={photo} width={posterWidth} ref={stage}
                 editable selected={selectedPart ? selected : null} onSelect={setSelected} onChange={(part, c) => changePart(part, c)} />
             </div>
@@ -240,7 +248,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {SHOP_TYPES.map((s) => (
                   <button key={s} aria-pressed={ad.shopType === s} onClick={() => chooseShop(s)} data-testid={`shop-${s}`}
-                    className={`min-h-14 rounded-lg border px-1 text-sm font-bold leading-snug ${ad.shopType === s ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
+                    className={`min-h-14 rounded-lg border px-1 text-sm font-bold leading-snug ${ad.shopType === s ? "border-ink bg-ink text-white" : "border-ink/25 bg-white"}`}>
                     {say(s)}
                   </button>
                 ))}
@@ -273,7 +281,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
           </section>
 
           <section className={`${on(2)} space-y-4`}>
-            <AiHelper ad={ad} photo={photo} lang={lang} setupProblem={aiProblem} onUse={applyAi} />
+            <AiHelper ad={ad} photo={photo} lang={lang} setupProblem={aiProblem} setupDetails={aiDetails} onUse={applyAi} />
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">{say("details")}</h2>
               <button className="min-h-11 rounded-lg px-2 text-sm font-bold text-brand underline" onClick={clearText}>{say("clear")}</button>
@@ -288,7 +296,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {(["USD", "KHR"] as const).map((c) => (
                   <button key={c} aria-pressed={ad.currency === c} onClick={() => update((d) => ({ ad: { ...d.ad, currency: c } }))}
-                    className={`min-h-11 rounded-lg border font-bold ${ad.currency === c ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
+                    className={`min-h-11 rounded-lg border font-bold ${ad.currency === c ? "border-ink bg-ink text-white" : "border-ink/25 bg-white"}`}>
                     {c === "USD" ? "$ USD" : "៛ KHR"}
                   </button>
                 ))}
@@ -318,7 +326,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
             <div className="mt-2 grid grid-cols-2 gap-2">
               {(["portrait", "story"] as const).map((s) => (
                 <button key={s} aria-pressed={size === s} onClick={() => { setSelected(null); update({ size: s }); }} data-testid={`size-${s}`}
-                  className={`min-h-12 rounded-lg border px-2 text-sm font-bold ${size === s ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
+                  className={`min-h-12 rounded-lg border px-2 text-sm font-bold ${size === s ? "border-ink bg-ink text-white" : "border-ink/25 bg-white"}`}>
                   {say(s)}
                 </button>
               ))}
@@ -333,7 +341,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
                 {layout.parts.map((p) => (
                   <button key={p.part} aria-pressed={selected === p.part} data-testid={`part-${p.label}`}
                     onClick={() => setSelected(selected === p.part ? null : p.part)}
-                    className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${selected === p.part ? "border-brand bg-brand text-white" : "border-ink/25 bg-white"}`}>
+                    className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${selected === p.part ? "border-ink bg-ink text-white" : "border-ink/25 bg-white"}`}>
                     {partName(p)}
                   </button>
                 ))}
@@ -357,7 +365,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
                   <button className={iconButton} data-testid="reset-part" onClick={() => resetPart(selectedPart.part)}>
                     <RotateCcw aria-hidden size={18} /> {say("resetPart")}
                   </button>
-                  <button className={`${iconButton} border-brand text-brand`} onClick={() => setSelected(null)}>{say("done")}</button>
+                  <button className={`${iconButton} border-ink bg-ink text-white`} onClick={() => setSelected(null)}>{say("done")}</button>
                 </div>
               )}
             </fieldset>
@@ -368,7 +376,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
             <div className="mt-2 grid grid-cols-3 gap-2">
               {templates.map((x) => (
                 <button key={x.id} aria-pressed={x.id === templateId} onClick={() => { setSelected(null); update({ templateId: x.id }); }} data-testid={`template-${x.id}`}
-                  className={`flex flex-col items-center rounded-lg border-3 p-1 text-xs ${x.id === templateId ? "border-brand font-bold" : "border-transparent"}`}>
+                  className={`flex flex-col items-center rounded-lg border-3 p-1 text-xs ${x.id === templateId ? "border-ink font-bold" : "border-transparent"}`}>
                   {fonts === "ready" && (
                     <Poster layout={layoutPoster(x, slow.ad, slow.size, measureInBrowser, slow.mainColor, slow.adjust[adjustKey(x.id, slow.size)])}
                       image={image} view={slow.photo} width={84} />
@@ -382,7 +390,7 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
             <legend className="font-bold">{say("color")}</legend>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button aria-pressed={!mainColor} onClick={() => update({ mainColor: undefined })}
-                className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${mainColor ? "border-ink/25 bg-white" : "border-brand bg-brand text-white"}`}>
+                className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${mainColor ? "border-ink/25 bg-white" : "border-ink bg-ink text-white"}`}>
                 {say("original")}
               </button>
               {COLORS.map((c) => (
@@ -395,8 +403,8 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
               </label>
             </div>
           </fieldset>
-          <button onClick={() => void download()} disabled={busy || !layout || !image} data-testid="download"
-            className="hidden min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 text-lg lg:flex font-bold text-white disabled:opacity-60">
+          <button onClick={() => void download()} disabled={busy || photoBusy || !layout || !image} data-testid="download"
+            className="hidden min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 text-lg lg:flex font-bold text-white disabled:opacity-60">
             <Download aria-hidden size={22} /> {say(busy ? "working" : "download")}
           </button>
         </section>
@@ -406,10 +414,10 @@ export default function AdMaker({ aiProblem = null, shop = "food", lang: firstLa
         <button disabled={step === 1} onClick={() => setStep(step === 3 ? 2 : 1)} className="min-h-12 flex-1 rounded-lg border border-ink/25 font-bold disabled:opacity-40">{say("back")}</button>
         <span className="flex items-center px-2 text-sm">{step} / 3</span>
         {step < 3 ? (
-          <button onClick={() => setStep(step === 1 ? 2 : 3)} data-testid="next" className="min-h-12 flex-1 rounded-lg bg-brand font-bold text-white">{say("next")}</button>
+          <button onClick={() => setStep(step === 1 ? 2 : 3)} data-testid="next" className="min-h-12 flex-1 rounded-lg bg-ink font-bold text-white">{say("next")}</button>
         ) : (
-          <button onClick={() => void download()} disabled={busy || !layout || !image} data-testid="download-phone"
-            className="flex min-h-12 flex-[1.6] items-center justify-center gap-2 rounded-lg bg-brand font-bold text-white disabled:opacity-60">
+          <button onClick={() => void download()} disabled={busy || photoBusy || !layout || !image} data-testid="download-phone"
+            className="flex min-h-12 flex-[1.6] items-center justify-center gap-2 rounded-lg bg-ink font-bold text-white disabled:opacity-60">
             <Download aria-hidden size={20} /> {say(busy ? "working" : "download")}
           </button>
         )}

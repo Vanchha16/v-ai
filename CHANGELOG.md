@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 (2026-12-21)
+
+- New look, chosen from three sketches: photo first and calm, with black and white text and a small flat red discount tag.
+- The sample drawings are now realistic product photos (iced coffee, T-shirt, serum), made with an AI image tool.
+- The six poster designs were redrawn in the new style, using four layouts: photo and price strip, printed photo, full photo with card, photo and column. The discount badge can now be a flat tag.
+- The home page has a big shop photo that slowly changes between the three shops, with the poster the app makes from it printing in front. It pauses when you pick a shop or press pause, and stays still if your device asks for less motion.
+- Added a logo, used in both headers.
+- Added skeleton loading: grey shapes in the real layout while the home stage, the ad maker, the poster fonts and AI suggestions load.
+- Small motion when you act: buttons sink when pressed, a new step slides in on phones, the poster fades in when you change design or size, and AI suggestions fade in.
+- Shop owners now see a plain "AI help is not available right now" message. The technical reason shows only while developing.
+- Fixed: the headers no longer run off the side on very narrow screens (under 320 px).
+- Fixed: tapping Download while a new photo was still being read could say there was no photo. Download now waits for the photo.
+
 ## 0.4.0 (2026-12-21)
 
 - Added a home page in Khmer and English: what the app does, three example posters, a card for each shop type, how it works in three steps, and why it suits Cambodian shops.

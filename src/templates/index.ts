@@ -1,5 +1,5 @@
 import type { SizeId } from "@/lib/ad";
-import type { Element, StackItem, Template, TextField, TextItem } from "./types";
+import type { Element, Palette, StackItem, Template, TextField, TextItem } from "./types";
 
 type Style = Omit<TextItem, "kind" | "field">;
 const text = (field: TextField, style: Style): TextItem => ({ kind: "text", field, ...style });
@@ -8,175 +8,114 @@ const both = (make: (h: number, story: boolean) => Element[]): Record<SizeId, El
   story: make(1920, true),
 });
 
-/* ---------- Food and drink ---------- */
+/*
+ * Style: photo first, calm. The product photo does the selling; text sits on a plain
+ * white strip in black, and a small flat red tag shows the discount.
+ * Story sizes keep clear of the app buttons at the top (150) and bottom (190).
+ */
+const TOP = (story: boolean) => (story ? 150 : 48);
+const BOTTOM = (story: boolean) => (story ? 190 : 44);
 
-const foodDeal: Template = {
-  id: "food-deal",
-  shopType: "food",
-  name: { km: "បញ្ចុះតម្លៃក្តៅៗ", en: "Hot deal" },
-  palette: { main: "#BF2C1B", accent: "#FFC52E", paper: "#FFF6E5", ink: "#2B1510", soft: "#F3D9B8" },
-  layout: both((h, story) => {
-    const top = story ? 1080 : 660;
-    return [
-      { kind: "photo", x: 0, y: 0, w: 1080, h: top + 110, shape: "rect" },
-      { kind: "circle", cx: 540, cy: top + 1800, r: 1800, fill: "main" },
-      { kind: "stack", x: 56, y: story ? 150 : 48, w: 700, h: 100, align: "left", valign: "top", gap: 0, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "ink", max: 36, min: 26, lines: 1, pill: "paper" }),
-      ] },
-      { kind: "badge", cx: 880, cy: top - (story ? 40 : 20), r: story ? 156 : 140, shape: "burst", fill: "accent", color: "onAccent" },
-      { kind: "stack", x: 70, y: top + 132, w: 940, h: h - top - 132 - (story ? 150 : 44), align: "center", valign: "middle", gap: story ? 24 : 10, items: [
-        text("headline", { font: "moul", color: "accent", max: story ? 72 : 60, min: 36, lines: 2 }),
-        text("productName", { font: "kantumruy", weight: 700, color: "onMain", max: story ? 54 : 46, min: 32, lines: 2 }),
-        { kind: "price", color: "onMain", oldColor: "onMain", max: story ? 170 : 136 },
-        text("promotion", { font: "kantumruy", weight: 700, color: "onAccent", max: 42, min: 28, lines: 1, pill: "accent" }),
-        text("contact", { font: "kantumruy", color: "onMain", max: 34, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
+/** Photo on top, white price strip below. Price in its own column on the right. */
+const strip = (h: number, story: boolean): Element[] => {
+  const ph = story ? 1250 : 860;
+  const y = ph + 36;
+  const boxH = h - y - BOTTOM(story);
+  return [
+    { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
+    { kind: "photo", x: 0, y: 0, w: 1080, h: ph, shape: "rect" },
+    { kind: "badge", cx: 56 + 100, cy: TOP(story) + 44, r: 100, shape: "tag", fill: "accent", color: "onAccent" },
+    { kind: "stack", x: 60, y, w: 620, h: boxH, align: "left", valign: "middle", gap: 6, items: [
+      text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 30, min: 22, lines: 1 }),
+      text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 60, min: 34, lines: 2 }),
+      text("headline", { font: "kantumruy", color: "ink", max: 32, min: 22, lines: 2 }),
+      text("details", { font: "kantumruy", color: "ink", max: 28, min: 22, lines: 1 }),
+      text("contact", { font: "kantumruy", color: "ink", max: 26, min: 22, lines: 2 }),
+    ] },
+    { kind: "stack", x: 710, y, w: 320, h: boxH, align: "center", valign: "middle", gap: 10, items: [
+      { kind: "price", color: "ink", oldColor: "soft", max: 116, stacked: true },
+      text("promotion", { font: "kantumruy", weight: 700, color: "accent", max: 30, min: 22, lines: 3 }),
+    ] },
+  ];
 };
 
-const foodFresh: Template = {
-  id: "food-fresh",
-  shopType: "food",
-  name: { km: "ស្រស់ស្អាត", en: "Fresh and clean" },
-  palette: { main: "#1F5B3F", accent: "#EFA93A", paper: "#F7F2E7", ink: "#1E2A22", soft: "#E3DAC4" },
-  layout: both((h, story) => {
-    const cy = story ? 850 : 620;
-    const r = story ? 400 : 305;
-    const foot = h - (story ? 560 : 390);
-    return [
-      { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
-      { kind: "stack", x: 80, y: story ? 150 : 52, w: 920, h: story ? 260 : 226, align: "center", valign: "middle", gap: 8, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 36, min: 26, lines: 1 }),
-        text("headline", { font: "moul", color: "ink", max: 64, min: 36, lines: 2 }),
-      ] },
-      { kind: "circle", cx: 540, cy, r: r + 26, stroke: "main", strokeWidth: 4 },
-      { kind: "photo", x: 540 - r, y: cy - r, w: r * 2, h: r * 2, shape: "circle" },
-      { kind: "badge", cx: 540 + r * 0.8, cy: cy - r * 0.68, r: 104, shape: "circle", fill: "accent", color: "onAccent" },
-      { kind: "rect", x: 690, y: foot, w: 390, h: h - foot, fill: "main" },
-      { kind: "stack", x: 712, y: foot + 20, w: 346, h: h - foot - (story ? 170 : 40), align: "center", valign: "middle", gap: 12, items: [
-        { kind: "price", color: "onMain", oldColor: "onMain", max: 124, stacked: true },
-        text("promotion", { font: "kantumruy", weight: 700, color: "accent", max: 34, min: 24, lines: 3 }),
-      ] },
-      { kind: "stack", x: 70, y: foot + 20, w: 580, h: h - foot - (story ? 170 : 40), align: "left", valign: "middle", gap: 8, items: [
-        text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 50, min: 32, lines: 2 }),
-        text("description", { font: "kantumruy", color: "ink", max: 32, min: 24, lines: 2 }),
-        text("details", { font: "kantumruy", color: "main", weight: 700, max: 30, min: 24, lines: 1 }),
-        text("contact", { font: "kantumruy", color: "ink", max: 30, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
+/** Like a printed photo: white border, text centred underneath. */
+const gallery = (h: number, story: boolean): Element[] => {
+  const top = TOP(story);
+  const ph = story ? 1080 : 760;
+  const y = top + ph + 30;
+  return [
+    { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
+    { kind: "photo", x: 56, y: top, w: 968, h: ph, shape: "rect" },
+    { kind: "badge", cx: 1024 - 24 - 96, cy: top + 24 + 40, r: 96, shape: "tag", fill: "accent", color: "onAccent" },
+    { kind: "stack", x: 70, y, w: 940, h: h - y - BOTTOM(story), align: "center", valign: "middle", gap: 6, items: [
+      text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 28, min: 22, lines: 1 }),
+      text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 58, min: 34, lines: 2 }),
+      text("headline", { font: "kantumruy", color: "ink", max: 32, min: 22, lines: 1 }),
+      { kind: "price", color: "ink", oldColor: "soft", max: 104 },
+      text("promotion", { font: "kantumruy", weight: 700, color: "accent", max: 30, min: 22, lines: 1 }),
+      text("contact", { font: "kantumruy", color: "ink", max: 26, min: 22, lines: 2 }),
+    ] },
+  ];
 };
 
-/* ---------- Clothing ---------- */
-
-const fashionSale: Template = {
-  id: "fashion-sale",
-  shopType: "clothing",
-  name: { km: "លក់បញ្ចុះតម្លៃ", en: "Big sale" },
-  palette: { main: "#2340D9", accent: "#E4FF4A", paper: "#F2F3F8", ink: "#12152B", soft: "#C9CFF2" },
-  layout: both((h, story) => {
-    const split = story ? 1230 : 840;
-    return [
-      { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "main" },
-      { kind: "photo", x: 370, y: 0, w: 710, h: split, shape: "rect" },
-      { kind: "stack", x: 40, y: story ? 160 : 56, w: 292, h: split - (story ? 200 : 96), align: "left", valign: "top", gap: 30, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "onMain", max: 38, min: 26, lines: 3 }),
-        text("discount", { font: "kantumruy", weight: 700, color: "accent", max: 132, min: 60, lines: 1 }),
-        text("promotion", { font: "kantumruy", weight: 700, color: "onMain", max: 36, min: 24, lines: 5 }),
-      ] },
-      { kind: "stack", x: 40, y: split + 24, w: 1000, h: h - split - (story ? 190 : 56), align: "left", valign: "middle", gap: 10, items: [
-        text("headline", { font: "moul", color: "accent", max: story ? 74 : 60, min: 36, lines: 2 }),
-        text("productName", { font: "kantumruy", weight: 700, color: "onMain", max: 46, min: 32, lines: 1 }),
-        { kind: "price", color: "onMain", oldColor: "onMain", max: 128 },
-        text("contact", { font: "kantumruy", color: "onMain", max: 32, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
+/** The photo fills the poster; a flat white card holds the words. */
+const card = (h: number, story: boolean): Element[] => {
+  const cardH = story ? 540 : 440;
+  const y = h - cardH - BOTTOM(story);
+  return [
+    { kind: "photo", x: 0, y: 0, w: 1080, h, shape: "rect" },
+    { kind: "stack", x: 56, y: TOP(story), w: 820, h: 80, align: "left", valign: "top", gap: 0, items: [
+      text("businessName", { font: "kantumruy", weight: 700, color: "ink", max: 32, min: 22, lines: 1, pill: "paper" }),
+    ] },
+    { kind: "rect", x: 56, y, w: 968, h: cardH, fill: "paper" },
+    { kind: "badge", cx: 56 + 100, cy: y, r: 100, shape: "tag", fill: "accent", color: "onAccent" },
+    { kind: "stack", x: 100, y: y + 50, w: 880, h: cardH - 80, align: "left", valign: "middle", gap: 6, items: [
+      text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 58, min: 34, lines: 2 }),
+      text("headline", { font: "kantumruy", color: "ink", max: 32, min: 22, lines: 1 }),
+      text("details", { font: "kantumruy", weight: 700, color: "main", max: 30, min: 22, lines: 1 }),
+      { kind: "price", color: "ink", oldColor: "soft", max: 100 },
+      text("promotion", { font: "kantumruy", weight: 700, color: "accent", max: 28, min: 22, lines: 1 }),
+      text("contact", { font: "kantumruy", color: "ink", max: 26, min: 22, lines: 2 }),
+    ] },
+  ];
 };
 
-const fashionCard: Template = {
-  id: "fashion-card",
-  shopType: "clothing",
-  name: { km: "រូបពេញ", en: "Full photo" },
-  palette: { main: "#22252B", accent: "#F2644B", paper: "#FFFFFF", ink: "#22252B", soft: "#EFE8DC" },
-  layout: both((h, story) => {
-    const cardH = story ? 520 : 430;
-    const y = h - cardH - (story ? 190 : 56);
-    return [
-      { kind: "photo", x: 0, y: 0, w: 1080, h, shape: "rect" },
-      { kind: "stack", x: 56, y: story ? 160 : 56, w: 820, h: 90, align: "left", valign: "top", gap: 0, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "onMain", max: 36, min: 26, lines: 1, pill: "main" }),
-      ] },
-      { kind: "rect", x: 56, y, w: 968, h: cardH, fill: "paper", radius: 18 },
-      { kind: "badge", cx: 906, cy: y + 6, r: 104, shape: "circle", fill: "accent", color: "onAccent" },
-      { kind: "stack", x: 104, y: y + 28, w: 690, h: cardH - 56, align: "left", valign: "middle", gap: 6, items: [
-        text("headline", { font: "kantumruy", color: "ink", max: 34, min: 24, lines: 1 }),
-        text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 58, min: 36, lines: 2 }),
-        text("details", { font: "kantumruy", weight: 700, color: "accent", max: 36, min: 24, lines: 1 }),
-        { kind: "price", color: "ink", oldColor: "ink", max: 104 },
-        text("contact", { font: "kantumruy", color: "ink", max: 30, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
+/** Tall photo on the left, a white column of text on the right. */
+const side = (h: number, story: boolean): Element[] => {
+  const pw = 640;
+  const x = pw + 44;
+  const w = 1080 - x - 44;
+  const top = TOP(story);
+  const mid = story ? 760 : 520;
+  return [
+    { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
+    { kind: "photo", x: 0, y: 0, w: pw, h, shape: "rect" },
+    { kind: "badge", cx: 48 + 96, cy: h - BOTTOM(story) - 50, r: 96, shape: "tag", fill: "accent", color: "onAccent" },
+    { kind: "stack", x, y: top, w, h: mid - top, align: "left", valign: "top", gap: 18, items: [
+      text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 28, min: 22, lines: 2 }),
+      { kind: "rule", color: "ink", width: 64 },
+      text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 54, min: 32, lines: 4 }),
+      text("headline", { font: "kantumruy", color: "ink", max: 30, min: 22, lines: 3 }),
+    ] },
+    { kind: "stack", x, y: mid + 20, w, h: h - mid - 20 - BOTTOM(story), align: "left", valign: "bottom", gap: 12, items: [
+      text("details", { font: "kantumruy", weight: 700, color: "main", max: 28, min: 22, lines: 2 }),
+      { kind: "price", color: "ink", oldColor: "soft", max: 104, stacked: true },
+      text("promotion", { font: "kantumruy", weight: 700, color: "accent", max: 28, min: 22, lines: 3 }),
+      text("contact", { font: "kantumruy", color: "ink", max: 24, min: 20, lines: 4 }),
+    ] },
+  ];
 };
 
-/* ---------- Cosmetics ---------- */
+/** White paper, near-black text, grey old price; main is the small shop-name colour; accent is the tag. */
+const calm = (main: string, accent: string, paper = "#FFFFFF"): Palette => ({ main, accent, paper, ink: "#1C1C1A", soft: "#8C8C88" });
 
-const beautyOffer: Template = {
-  id: "beauty-offer",
-  shopType: "cosmetics",
-  name: { km: "ប្រូម៉ូសិនពិសេស", en: "Special offer" },
-  palette: { main: "#8E2745", accent: "#F2B544", paper: "#F9E1DC", ink: "#3A1420", soft: "#F1C6BE" },
-  layout: both((h, story) => {
-    const top = story ? 460 : 268;
-    const ph = story ? 800 : 590;
-    const foot = top + ph - 50;
-    return [
-      { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
-      { kind: "stack", x: 70, y: story ? 160 : 40, w: 940, h: top - (story ? 190 : 62), align: "center", valign: "middle", gap: 4, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 36, min: 26, lines: 1 }),
-        text("headline", { font: "moul", color: "main", max: 60, min: 34, lines: 2 }),
-      ] },
-      { kind: "rect", x: 0, y: foot, w: 1080, h: h - foot, fill: "main" },
-      { kind: "photo", x: 230, y: top, w: 620, h: ph, shape: "arch" },
-      { kind: "badge", cx: 850, cy: top + 150, r: 118, shape: "circle", fill: "accent", color: "onAccent" },
-      { kind: "stack", x: 70, y: top + ph + 22, w: 940, h: h - top - ph - (story ? 190 : 56), align: "center", valign: "middle", gap: 8, items: [
-        text("productName", { font: "kantumruy", weight: 700, color: "onMain", max: 48, min: 32, lines: 2 }),
-        { kind: "price", color: "onMain", oldColor: "onMain", max: 124 },
-        text("promotion", { font: "kantumruy", weight: 700, color: "onAccent", max: 38, min: 26, lines: 1, pill: "accent" }),
-        text("contact", { font: "kantumruy", color: "onMain", max: 32, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
-};
-
-const beautyCalm: Template = {
-  id: "beauty-calm",
-  shopType: "cosmetics",
-  name: { km: "សាមញ្ញ ទន់ភ្លន់", en: "Calm and simple" },
-  palette: { main: "#3F5A4B", accent: "#C9774F", paper: "#EEF1EA", ink: "#24302A", soft: "#D5DDD0" },
-  layout: both((h, story) => {
-    const ph = story ? 1130 : 800;
-    return [
-      { kind: "rect", x: 0, y: 0, w: 1080, h, fill: "paper" },
-      { kind: "photo", x: 420, y: 0, w: 660, h: ph, shape: "rect" },
-      { kind: "stack", x: 60, y: story ? 170 : 64, w: 320, h: ph - (story ? 380 : 270), align: "left", valign: "top", gap: 34, items: [
-        text("businessName", { font: "kantumruy", weight: 700, color: "main", max: 36, min: 24, lines: 3 }),
-        { kind: "rule", color: "main", width: 90 },
-        text("headline", { font: "kantumruy", weight: 700, color: "ink", max: 56, min: 36, lines: 6 }),
-      ] },
-      { kind: "badge", cx: 420, cy: ph - 90, r: 104, shape: "circle", fill: "accent", color: "onAccent" },
-      { kind: "stack", x: 60, y: ph + 30, w: 960, h: h - ph - (story ? 200 : 70), align: "left", valign: "middle", gap: 8, items: [
-        text("productName", { font: "kantumruy", weight: 700, color: "ink", max: 54, min: 34, lines: 2 }),
-        text("description", { font: "kantumruy", color: "ink", max: 34, min: 24, lines: 2 }),
-        text("details", { font: "kantumruy", weight: 700, color: "main", max: 32, min: 24, lines: 1 }),
-        { kind: "price", color: "main", oldColor: "ink", max: 108 },
-        text("contact", { font: "kantumruy", color: "ink", max: 30, min: 24, lines: 2 }),
-      ] },
-    ];
-  }),
-};
-
-export const TEMPLATES: Template[] = [foodDeal, foodFresh, fashionSale, fashionCard, beautyOffer, beautyCalm];
+export const TEMPLATES: Template[] = [
+  { id: "food-deal", shopType: "food", name: { km: "រូបថត និងតម្លៃ", en: "Photo and price" }, palette: calm("#8A4B22", "#D7261E"), layout: both(strip) },
+  { id: "food-fresh", shopType: "food", name: { km: "ដូចរូបថតបោះពុម្ព", en: "Printed photo" }, palette: calm("#3E6B48", "#D7261E", "#F6F5F1"), layout: both(gallery) },
+  { id: "fashion-card", shopType: "clothing", name: { km: "រូបពេញ", en: "Full photo" }, palette: calm("#1C1C1A", "#D7261E"), layout: both(card) },
+  { id: "fashion-sale", shopType: "clothing", name: { km: "រូប និងជួរអក្សរ", en: "Photo and column" }, palette: calm("#2A4F9E", "#D7261E"), layout: both(side) },
+  { id: "beauty-calm", shopType: "cosmetics", name: { km: "ដូចរូបថតបោះពុម្ព", en: "Printed photo" }, palette: calm("#5E6E5B", "#B23A48", "#F4F4F1"), layout: both(gallery) },
+  { id: "beauty-offer", shopType: "cosmetics", name: { km: "រូបថត និងតម្លៃ", en: "Photo and price" }, palette: calm("#9A4A5C", "#B23A48"), layout: both(strip) },
+];
 export type { Element, StackItem, Template };

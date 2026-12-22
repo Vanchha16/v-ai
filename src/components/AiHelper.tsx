@@ -15,12 +15,14 @@ export type AiField = "productName" | "description" | "details" | "headline";
 type Problem = { kind: "ai"; code: AiErrorCode } | { kind: "form"; key: TextKey };
 const button = "flex min-h-12 w-full items-center justify-center gap-2 rounded-lg px-3 font-bold disabled:opacity-50";
 
-export default function AiHelper({ ad, photo, lang, setupProblem, onUse }: {
+export default function AiHelper({ ad, photo, lang, setupProblem, setupDetails = false, onUse }: {
   ad: AdData;
   photo: PhotoView;
   lang: Lang;
   /** Set when the server has no key or access code. Then the buttons are off. */
   setupProblem: AiErrorCode | null;
+  /** Say which server setting is missing (while developing), instead of the plain message. */
+  setupDetails?: boolean;
   onUse: (field: AiField, value: string) => void;
 }) {
   const say = (key: TextKey) => t(key, lang);
@@ -82,7 +84,9 @@ export default function AiHelper({ ad, photo, lang, setupProblem, onUse }: {
         <Sparkles aria-hidden size={20} className="text-brand" /> {say("aiHelp")}
       </h2>
       {setupProblem ? (
-        <p role="status" className="rounded-lg bg-gold/30 p-3 text-sm">{say(AI_ERRORS[setupProblem].text)}</p>
+        <p role="status" className="rounded-lg bg-gold/30 p-3 text-sm" data-testid="ai-off">
+          {say(setupDetails ? AI_ERRORS[setupProblem].text : "aiUnavailable")}
+        </p>
       ) : (
         <>
           <p className="text-sm text-ink/75">{say("aiCheck")}</p>
@@ -105,6 +109,14 @@ export default function AiHelper({ ad, photo, lang, setupProblem, onUse }: {
         </>
       )}
 
+      {busy && (
+        // Grey lines where the AI's suggestions will appear.
+        <div className="space-y-2" aria-hidden data-testid="ai-skeleton">
+          <div className="skeleton h-4 w-1/3 rounded" />
+          {[92, 78, 85].map((w) => <div key={w} className="skeleton h-10 rounded-lg" style={{ width: `${w}%` }} />)}
+        </div>
+      )}
+
       {problem && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800" data-testid="ai-error">
           {say(problem.kind === "ai" ? AI_ERRORS[problem.code].text : problem.key)}
@@ -112,7 +124,7 @@ export default function AiHelper({ ad, photo, lang, setupProblem, onUse }: {
       )}
 
       {analysis && (
-        <div data-testid="ai-suggestions">
+        <div className="fade-in" data-testid="ai-suggestions">
           <h3 className="font-bold">{say("aiSuggestions")}</h3>
           {!analysis.isProduct && <p className="my-1 rounded-lg bg-gold/30 p-2 text-sm">{say("aiNotProduct")}</p>}
           <ul className="mt-1 space-y-1">

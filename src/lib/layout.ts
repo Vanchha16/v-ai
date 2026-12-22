@@ -240,10 +240,17 @@ export function layoutPoster(
     else if (el.kind === "photo") ops.push({ op: "photo", x: el.x, y: el.y, w: el.w, h: el.h, shape: el.shape, radius: el.radius ?? 0 });
     else if (el.kind === "badge") {
       if (!percent) return;
-      ops.push(el.shape === "burst" ? { op: "burst", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) } : { op: "circle", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) });
       const t = `-${percent}%`;
-      const inner = el.shape === "burst" ? 1.45 : 1.55;
-      const s = Math.floor((100 * el.r * inner) / measure("kantumruy", 700, 100)(t));
+      let s: number;
+      if (el.shape === "tag") {
+        // A flat label: as wide as the circle would be, a little under half as tall.
+        const th = el.r * 0.84;
+        ops.push({ op: "rect", x: el.cx - el.r, y: el.cy - th / 2, w: el.r * 2, h: th, fill: color(el.fill), radius: 4 });
+        s = Math.floor(Math.min((100 * el.r * 1.6) / measure("kantumruy", 700, 100)(t), th * 0.62));
+      } else {
+        ops.push(el.shape === "burst" ? { op: "burst", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) } : { op: "circle", cx: el.cx, cy: el.cy, r: el.r, fill: color(el.fill) });
+        s = Math.floor((100 * el.r * (el.shape === "burst" ? 1.45 : 1.55)) / measure("kantumruy", 700, 100)(t));
+      }
       const w = measure("kantumruy", 700, s)(t);
       ops.push({ op: "text", x: el.cx - w / 2, y: el.cy - s * 0.6, h: s * 1.2, text: t, size: s, font: "kantumruy", weight: 700, fill: color(el.color) });
     } else {

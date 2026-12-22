@@ -8,6 +8,19 @@ test("the home page is in Khmer, shows example posters and fits a phone", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test("both headers fit very narrow screens", async ({ page }) => {
+  for (const width of [260, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const url of ["/", "/?lang=en", "/create", "/create?lang=en"]) {
+      await page.goto(url);
+      await expect(page.getByTestId(url.startsWith("/create") ? "poster" : "home-lang")).toBeVisible();
+      const over = await page.locator("header").evaluate((h) => h.scrollWidth - h.clientWidth);
+      expect(over, `${url} at ${width}px`).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${url} at ${width}px`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test("the start button opens the ad maker", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("home-start").first().click();
