@@ -18,7 +18,7 @@ If the computer or robot goes off, open trades keep their stop loss at the broke
 
 ## What it does
 
-- Looks at each finished 1-hour candle of EURUSD, GBPUSD and USDJPY.
+- Looks at each finished 1-hour candle of EURUSD, GBPUSD and USDJPY. In `config.toml` they end in "m" (such as `EURUSDm`), because that is how this broker writes them.
 - Buys when the 20-candle average crosses above the 100-candle average, and sells when it crosses below.
 - Sends a stop loss with every trade. Closes the trade when the averages cross back.
 - It can go days without a trade. That is normal.

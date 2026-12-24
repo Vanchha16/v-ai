@@ -2,7 +2,7 @@
 # The robot works only on a DEMO account. That is fixed in the code, not a setting.
 
 # Use the names exactly as your broker writes them (some use "EURUSDm" or "EURUSD.a").
-symbols = ["EURUSD", "GBPUSD", "USDJPY"]
+symbols = ["EURUSDm", "GBPUSDm", "USDJPYm"]
 timeframe = "H1"          # M15, M30, H1, H4 or D1
 
 [strategy]                # Trend following. An example to test, not advice.
