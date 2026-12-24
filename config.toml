@@ -1,0 +1,19 @@
+# Settings for the robot. Save this file, then restart the robot.
+# The robot works only on a DEMO account. That is fixed in the code, not a setting.
+
+# Use the names exactly as your broker writes them (some use "EURUSDm" or "EURUSD.a").
+symbols = ["EURUSD", "GBPUSD", "USDJPY"]
+timeframe = "H1"          # M15, M30, H1, H4 or D1
+
+[strategy]                # Trend following. An example to test, not advice.
+fast = 20                 # short average, in candles
+slow = 100                # long average, in candles
+atr = 14                  # candles used to measure normal price movement
+stop_atr = 2.0            # stop loss distance = this x normal movement
+
+[risk]
+risk_percent = 0.5        # planned loss if one stop loss is hit (most allowed: 1)
+max_positions = 2         # open trades at one time (most allowed: 5)
+daily_loss_percent = 2.0  # close robot trades and wait until tomorrow (most allowed: 5)
+total_loss_percent = 10.0 # below the highest balance: stop until you reset (most allowed: 20)
+max_spread_percent = 10.0 # skip a trade if the spread is more than this part of the stop distance
