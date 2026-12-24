@@ -43,3 +43,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# trading robot
+/.venv/
+__pycache__/
+.pytest_cache/
+/data/
